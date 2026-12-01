@@ -2,6 +2,7 @@
 
 export(embed_gemini)
 export(embed_openrouter)
+export(embed_transformers_local)
 export(extract_openrouter_benchmarks)
 export(generate_image_gemini)
 export(generate_image_openrouter)
@@ -41,4 +42,5 @@ export(query_openrouter)
 export(query_openrouter_content)
 export(query_qwen)
 export(query_zhipu)
+export(with_transformers_local)
 export(write_gemini_audio)

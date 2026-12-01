@@ -58,6 +58,43 @@ Load the package:
 library(inferencer)
 ```
 
+## Local Text Embeddings
+
+`embed_transformers_local()` runs a local Transformers text encoder on CPU
+and returns one normalized vector per input. The model and tokenizer must
+already be on disk, and the supplied Python environment must include PyTorch,
+Transformers, and the tokenizer's dependencies.
+
+```r
+vectors <- inferencer::embed_transformers_local(
+  c("A paper abstract", "A literature search query"),
+  model_dir = "/path/to/edgecoder-31m/model",
+  python = "/path/to/edgecoder-31m/.venv/bin/python",
+  max_length = 512L
+)
+```
+
+For a multi-batch run, use `with_transformers_local()` to reuse the model
+and tokenizer. This helper requires the optional R package `processx`.
+Pass its embedding callback into the indexing workflow so the caller can
+choose the batch size and how long to pause between batches.
+
+```r
+inferencer::with_transformers_local(
+  function(embed) {
+    lapply(text_batches, embed)
+  },
+  model_dir = "/path/to/edgecoder-31m/model",
+  python = "/path/to/edgecoder-31m/.venv/bin/python",
+  threads = 2L
+)
+```
+
+The published EdgeCoder-31M checkpoint can be used for feature extraction.
+Its model card reports retrieval benchmarks for a fine-tuned checkpoint.
+Keep a separate index for vectors from this encoder and use the same
+checkpoint and token limit for indexing and searching.
+
 ## Local OpenAI-Compatible Servers
 
 `query_openai_compatible()` and `list_openai_compatible_models()` support any
