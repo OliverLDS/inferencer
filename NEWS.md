@@ -1,3 +1,10 @@
+# inferencer (development version)
+
+- Added agent-oriented documentation (`llms.txt`) and an optional stdio
+  MCP server exposing selected inference and model discovery functions.
+- Added Cloudflare Workers AI catalog discovery, free-plan candidate filtering,
+  chat, text embeddings, generic JSON inference, and shell companions.
+
 # inferencer 0.2.2
 
 - Added generic `list_openai_compatible_models()` and

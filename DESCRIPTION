@@ -22,8 +22,9 @@ Description: Provides lightweight R wrappers for querying and listing models
     'Alibaba Cloud Model Studio' <https://help.aliyun.com/en/model-studio/>,
     'Zhipu AI' <https://docs.bigmodel.cn/>,
     'DeepSeek' <https://api-docs.deepseek.com/>,
-    'Moonshot AI' <https://platform.kimi.ai/docs/>, and
-    'MiniMax' <https://platform.minimax.io/docs/>.
+    'Moonshot AI' <https://platform.kimi.ai/docs/>,
+    'MiniMax' <https://platform.minimax.io/docs/>, and
+    'Cloudflare Workers AI' <https://developers.cloudflare.com/workers-ai/>.
     The package is designed for simple inference workflows and quick
     experimentation, with minimal abstraction and a consistent interface
     across providers. It includes helper functions for model discovery, text

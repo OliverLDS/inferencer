@@ -1,0 +1,14 @@
+#!/usr/bin/env zsh
+set -euo pipefail
+script_dir="${0:A:h}"
+source "${script_dir}/lib/common.zsh"
+source "${script_dir}/lib/json.zsh"
+source "${script_dir}/lib/cloudflare.zsh"
+inferencer_parse_list_args 'Usage: list_cloudflare_free_models [--json]' "$@" || exit $?
+inferencer_cloudflare_setup
+inferencer_cloudflare_catalog | jq '
+  .result |= map(select(
+    any(.properties[]?; (.property_id == "require_workers_paid" or .property_id == "partner")
+      and (.value | tostring | ascii_downcase != "false" and . != "null")) | not
+  )) | .result_info.count = (.result | length)
+' | inferencer_cloudflare_print_catalog

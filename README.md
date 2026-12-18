@@ -18,6 +18,7 @@ It currently supports:
 - DeepSeek
 - Moonshot AI / Kimi
 - MiniMax
+- Cloudflare Workers AI
 
 The package is intentionally minimal. It focuses on a few common tasks:
 
@@ -56,6 +57,52 @@ Load the package:
 
 ```r
 library(inferencer)
+```
+
+## AI Agent Integration
+
+The repository provides [llms.txt](llms.txt) as an overview of model
+discovery, credentials, function contracts, and pricing considerations
+for AI agents. The optional [MCP server](inst/mcp/README.md) exposes
+selected R functions through discoverable JSON Schema tools.
+
+To obtain the installed MCP server path:
+
+```r
+system.file("mcp", "serve.R", package = "inferencer", mustWork = TRUE)
+```
+
+Configure your MCP client to run that script with `Rscript`. It uses the
+package's existing dependencies and the credentials available to the
+server process. See the MCP setup guide for client configuration and local
+encoder options.
+
+## Cloudflare Workers AI
+
+Set `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_AI_TOKEN` in `~/.Renviron` for R,
+or export them in `~/.zprofile` for the shell scripts. Launch R from a shell
+that exports these variables to reuse the shell configuration.
+
+```r
+models <- list_cloudflare_models()
+free_chat <- list_cloudflare_free_models(task = "Text Generation")
+free_embeddings <- list_cloudflare_free_models(task = "Text Embeddings")
+query_cloudflare("Explain principal component analysis briefly.")
+embed_cloudflare(c("first document", "second document"))
+run_cloudflare("@cf/huggingface/distilbert-sst-2-int8", list(text = "Helpful"))
+```
+
+The free-model list excludes entries flagged as requiring paid access or
+as partner models. It identifies candidates for the shared daily free
+allocation, currently 10,000 Neurons. Prices remain available in the
+`pricing` column; the filter does not check account eligibility, remaining
+quota, or billing status. See the
+[Workers AI pricing documentation](https://developers.cloudflare.com/workers-ai/platform/pricing/).
+
+```sh
+list_cloudflare_models --json
+list_cloudflare_free_models
+query_cloudflare "Explain PCA briefly."
 ```
 
 ## Local Text Embeddings

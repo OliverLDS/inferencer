@@ -1,0 +1,87 @@
+# inferencer
+
+> R-first wrappers for hosted model APIs and local inference. Use R help and
+> live model discovery for the authoritative signatures and model IDs.
+
+Repository: https://github.com/OliverLDS/inferencer
+Package: https://cran.r-project.org/package=inferencer
+
+## Agent entry points
+
+- [README](https://github.com/OliverLDS/inferencer/blob/main/README.md): setup and working examples.
+- [R documentation](https://github.com/OliverLDS/inferencer/tree/main/man): function arguments, return types, and defaults.
+- [MCP setup](https://github.com/OliverLDS/inferencer/tree/main/inst/mcp): optional stdio MCP server, with discoverable JSON Schema tool definitions.
+- [Shell commands](https://github.com/OliverLDS/inferencer/tree/main/inst/shell): standalone executable CLI companions.
+
+## Authentication and model discovery
+
+Set credentials in ~/.Renviron for R or export them in the launching shell
+(for example, ~/.zprofile). Never put credentials into prompts or MCP tool
+arguments. Model IDs and quotas change; call the appropriate listing function
+before choosing a model.
+
+| Provider | Environment variables | R query and discovery |
+|---|---|---|
+| OpenAI | OPENAI_API_KEY | query_openai, list_openai_models |
+| Gemini | GEMINI_API_KEY | query_gemini, list_gemini_models |
+| Groq | GROQ_API_KEY | query_groq, list_groq_models |
+| OpenRouter | OPENROUTER_API_KEY | query_openrouter, list_openrouter_models |
+| Cerebras | CEREBRAS_API_KEY | query_cerebras, list_cerebras_models (public catalog) |
+| Ollama Cloud | OLLAMA_API_KEY | query_ollama, list_ollama_models |
+| Qwen | DASHSCOPE_API_KEY | query_qwen, list_qwen_models |
+| Zhipu | ZHIPUAI_API_KEY | query_zhipu, list_zhipu_models |
+| DeepSeek | DEEPSEEK_API_KEY | query_deepseek, list_deepseek_models |
+| Moonshot | MOONSHOT_API_KEY | query_moonshot, list_moonshot_models |
+| MiniMax | MINIMAX_API_KEY | query_minimax, list_minimax_models |
+| Cloudflare Workers AI | CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_AI_TOKEN | query_cloudflare, list_cloudflare_models |
+
+## Common contracts
+
+- Text queries accept a prompt and model (query_openai uses input and the
+  Responses API). They return text by default; json_list = TRUE returns parsed
+  provider data when supported. Check individual formals for optional controls.
+- Model listing functions return data.table by default. json_list = TRUE
+  returns parsed response data when supported. Benchmark retrieval returns a
+  long table via list_openrouter_benchmarks().
+- embed_gemini, embed_openrouter, and embed_cloudflare accept text vectors
+  and return numeric matrices. Keep document and query model, preprocessing,
+  pooling and dimensionality consistent. Never mix distinct embedding spaces.
+- run_cloudflare accepts a model and named JSON body, for JSON-native tasks.
+- query_gemini_content and query_openrouter_content accept multimodal input;
+  generate_image_gemini and generate_image_openrouter generate images.
+- query_openai_compatible and list_openai_compatible_models accept custom
+  server URLs and optional authentication. Default local endpoint port: 8080.
+- embed_transformers_local accepts a local model directory and Python
+  executable with torch and transformers installed. with_transformers_local
+  reuses a CPU worker across batches. Use the model's documented mean or CLS
+  pooling and query prefixes. The callback API is for R workflows.
+
+## Cost and reliability
+
+- OpenRouter defaults to openrouter/free. Free model access and rate limits
+  vary. openrouter/auto can choose paid models; inspect the returned model.
+- Cloudflare free-plan candidates are listed by list_cloudflare_free_models.
+  The shared daily free allowance is 10,000 Neurons as of December 2026.
+  Candidate models retain their advertised prices. Account eligibility,
+  remaining quota and paid-plan billing must be checked separately.
+- list_china_free_models describes the package's curated free route.
+  query_china_free_fallback uses that route; query_china_fallback can incur costs.
+- query_fallback tries Gemini, OpenRouter, then Groq. Timeouts apply per attempt.
+  This is not a guaranteed zero-cost route. Handle transient provider errors
+  in the calling workflow.
+- Do not assume model discovery guarantees access. Use small bounded requests
+  to check access and avoid unnecessary retries or paid inference.
+
+## Examples
+
+    inferencer::query_openrouter("Summarize this text", model = "openrouter/free")
+    inferencer::list_cloudflare_free_models(task = "Text Generation")
+    inferencer::embed_cloudflare(c("document one", "document two"))
+    utils::help("query_openrouter", package = "inferencer")
+
+Shell: query_cloudflare "Explain PCA" or list_cloudflare_models --json.
+Most shell query commands take prompt first and optional model second.
+
+MCP: start Rscript with the installed mcp/serve.R file. Use tools/list to
+discover exact exposed parameters. No API credential or arbitrary executable
+path is accepted as a tool argument. See the MCP setup link for configuration.

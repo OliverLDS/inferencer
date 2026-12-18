@@ -1,0 +1,88 @@
+# Inferencer MCP server
+
+An optional local stdio Model Context Protocol server for an installed
+inferencer package. It implements the 2025-11-25 handshake and negotiates
+earlier handshake versions (2025-06-18, 2025-03-26, and 2024-11-05).
+The server uses R and the package's existing dependencies, and supports
+tool discovery and execution. See the
+[MCP specification](https://modelcontextprotocol.io/specification/2025-11-25).
+
+## Launch
+
+Find the installed script and the R executable:
+
+```r
+system.file("mcp", "serve.R", package = "inferencer", mustWork = TRUE)
+Sys.which("Rscript")
+```
+
+Use these paths in your MCP client configuration. For clients using the
+`mcpServers` JSON format:
+
+```json
+{
+  "mcpServers": {
+    "inferencer": {
+      "command": "/absolute/path/to/Rscript",
+      "args": ["--vanilla", "/absolute/path/to/inferencer/mcp/serve.R"]
+    }
+  }
+}
+```
+
+The example uses `--vanilla` and therefore requires credentials to be supplied
+in the inherited process environment or the client's secure environment
+configuration. To use your normal R startup configuration, including
+`~/.Renviron`, omit `--vanilla`. A GUI client does not necessarily inherit
+variables from `~/.zprofile`. Consult the repository's `llms.txt` for the
+provider-specific variable names.
+
+The process reads newline-delimited JSON-RPC from stdin and writes replies
+to stdout. The client normally manages the process lifetime. No HTTP
+listener or model download is started.
+
+## Tools
+
+`tools/list` returns the current allowlist with JSON Schema argument
+definitions. Tool names match the R functions. The catalog includes hosted
+model discovery, text generation, benchmark retrieval, text embeddings,
+Cloudflare JSON inference, and provider fallback. Text results are returned
+as MCP text content; tables, matrices and parsed provider responses are
+serialized as JSON text. Execution errors return `isError: true`.
+
+The caller can select a model and supported inference parameters. API tokens,
+account IDs, arbitrary endpoint URLs, filesystem paths, and executable
+commands are controlled by the server operator. There is no generic R
+evaluation tool. Provider calls may incur charges or send caller-supplied
+content to the selected provider. Configure a trusted local client and
+appropriate provider keys, account quotas and spending limits.
+
+## Local model configuration
+
+For OpenAI-compatible endpoints the server uses these optional environment
+variables:
+
+| Variable | Default |
+|---|---|
+| INFERENCER_MCP_MODELS_URL | http://127.0.0.1:8080/v1/models |
+| INFERENCER_MCP_CHAT_URL | http://127.0.0.1:8080/v1/chat/completions |
+| INFERENCER_MCP_API_KEY | Empty (unauthenticated) |
+
+To expose the optional `embed_transformers_local` tool, configure the
+following environment variables before starting the server. It uses
+`with_transformers_local()` and requires the optional R package
+`processx` and an existing Python model environment.
+
+| Variable | Default |
+|---|---|
+| INFERENCER_MCP_MODEL_DIR | Unset; tool disabled |
+| INFERENCER_MCP_PYTHON | python3 |
+| INFERENCER_MCP_POOLING | mean |
+| INFERENCER_MCP_MAX_LENGTH | 512 |
+| INFERENCER_MCP_THREADS | 1 |
+
+Supply the model's appropriate query prefix with the input text. For example,
+Snowflake Arctic Embed XS uses CLS pooling and the prefix
+`Represent this sentence for searching relevant passages: ` for queries.
+Pass several texts per tool call to reuse one worker for that batch.
+For multi-batch indexing, prefer the persistent R callback API.

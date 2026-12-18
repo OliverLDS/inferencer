@@ -9,7 +9,7 @@
 The package provides lightweight helpers for listing models and sending
 inference requests to hosted and local model APIs, currently including
 OpenAI, Gemini, Groq, OpenRouter, Cerebras, Ollama Cloud, Qwen, Zhipu,
-DeepSeek, Moonshot, and MiniMax. In addition to prompt-based text generation,
+DeepSeek, Moonshot, MiniMax, and Cloudflare Workers AI. In addition to prompt-based text generation,
 it includes
 wrappers for embeddings, image generation, and multimodal non-text inputs
 where supported by the provider APIs. It also provides direct OpenRouter

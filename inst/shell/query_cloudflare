@@ -1,0 +1,26 @@
+#!/usr/bin/env zsh
+set -euo pipefail
+script_dir="${0:A:h}"
+source "${script_dir}/lib/common.zsh"
+source "${script_dir}/lib/json.zsh"
+source "${script_dir}/lib/cloudflare.zsh"
+inferencer_parse_query_args 'Usage: query_cloudflare [--json] "prompt" [model]' "$@" || exit $?
+inferencer_cloudflare_setup
+model="${INFERENCER_MODEL:-${CLOUDFLARE_MODEL:-@cf/meta/llama-3.2-3b-instruct}}"
+body="$(jq -n --arg model "$model" --arg prompt "$INFERENCER_PROMPT" \
+  --argjson max_tokens "${CLOUDFLARE_MAX_TOKENS:-1024}" \
+  '{model:$model,messages:[{role:"user",content:$prompt}],max_tokens:$max_tokens,stream:false}')"
+response="$(curl --silent --show-error --fail --max-time "${CLOUDFLARE_TIMEOUT:-120}" \
+  -H "Authorization: Bearer $CLOUDFLARE_AI_TOKEN" -H 'Content-Type: application/json' \
+  --data "$body" "${CLOUDFLARE_API_URL:-$CLOUDFLARE_BASE_URL/v1/chat/completions}")"
+if inferencer_response_has_error "$response" || printf '%s' "$response" | jq -e '.success == false' >/dev/null; then
+  inferencer_print_error_response "$response"
+  exit 1
+fi
+if [[ "$INFERENCER_JSON" == true ]]; then
+  printf '%s' "$response" | jq .
+else
+  reply="$(inferencer_extract_openai_text "$response")"
+  [[ -n "$reply" ]] || { print -r -- "Error: Cloudflare returned no text." >&2; exit 1; }
+  printf '%s\n' "$reply"
+fi
