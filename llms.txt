@@ -49,12 +49,21 @@ before choosing a model.
 - run_cloudflare accepts a model and named JSON body, for JSON-native tasks.
 - query_gemini_content and query_openrouter_content accept multimodal input;
   generate_image_gemini and generate_image_openrouter generate images.
+- list_edge_tts_voices and generate_audio_edge_tts use the optional edge-tts
+  command for online voice discovery and MP3 synthesis. The latter takes
+  text, destination path, voice, rate, pitch and volume. The destination is
+  protected from overwrite by default. Set EDGE_TTS_BIN for a custom executable.
 - query_openai_compatible and list_openai_compatible_models accept custom
   server URLs and optional authentication. Default local endpoint port: 8080.
 - embed_transformers_local accepts a local model directory and Python
   executable with torch and transformers installed. with_transformers_local
   reuses a CPU worker across batches. Use the model's documented mean or CLS
   pooling and query prefixes. The callback API is for R workflows.
+- forecast_chronos_local accepts numeric history, a forecast horizon,
+  quantile levels and a local Chronos-3 checkpoint. It returns future steps,
+  medians and quantile forecasts as a data.table. Set CHRONOS_MODEL_DIR and
+  CHRONOS_PYTHON for the local runtime. It also accepts independent series
+  lists or jointly forecast matrix columns in R.
 
 ## Cost and reliability
 

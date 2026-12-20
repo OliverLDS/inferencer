@@ -1,5 +1,9 @@
 # inferencer (development version)
 
+- Added optional Edge text-to-speech voice discovery and MP3 generation via
+  the externally installed edge-tts command.
+- Added local Chronos-3 probabilistic time series forecasting, with optional
+  MCP access and configurable CPU thread limits.
 - Added agent-oriented documentation (`llms.txt`) and an optional stdio
   MCP server exposing selected inference and model discovery functions.
 - Added Cloudflare Workers AI catalog discovery, free-plan candidate filtering,

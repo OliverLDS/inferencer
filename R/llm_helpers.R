@@ -333,7 +333,7 @@
 }
 
 .validate_non_empty_string <- function(x, arg) {
-  if (!is.character(x) || length(x) != 1 || !nzchar(x)) {
+  if (!is.character(x) || length(x) != 1 || is.na(x) || !nzchar(x)) {
     stop(sprintf("`%s` must be a non-empty character string.", arg), call. = FALSE)
   }
 }

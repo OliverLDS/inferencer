@@ -55,3 +55,20 @@ test_that("MCP stdio handles discovery, calls, parse errors and notifications", 
   expect_equal(messages[[7]]$error$code, -32700L)
   expect_equal(messages[[8]]$id, 7L)
 })
+
+test_that("MCP local Chronos tool accepts numeric history without runtime overrides", {
+  previous <- Sys.getenv("CHRONOS_MODEL_DIR", unset = NA_character_)
+  on.exit(if (is.na(previous)) Sys.unsetenv("CHRONOS_MODEL_DIR") else
+    Sys.setenv(CHRONOS_MODEL_DIR = previous), add = TRUE)
+  Sys.setenv(CHRONOS_MODEL_DIR = tempdir())
+  env <- new.env()
+  sys.source(system.file("mcp", "tools.R", package = "inferencer", mustWork = TRUE), env)
+  schema <- env$mcp_tools()$forecast_chronos_local$tool$inputSchema
+  args <- env$mcp_validate_arguments(list(input = list(1, 2, 3), prediction_length = 2), schema)
+  expect_equal(args$input, c(1, 2, 3))
+  expect_identical(args$prediction_length, 2L)
+  expect_error(env$mcp_validate_arguments(list(input = list("1"), prediction_length = 2), schema),
+               "Invalid argument")
+  expect_error(env$mcp_validate_arguments(list(input = list(1), prediction_length = 2,
+                                               python = "other"), schema), "Unsupported argument")
+})

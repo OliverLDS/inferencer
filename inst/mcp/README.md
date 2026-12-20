@@ -86,3 +86,11 @@ Snowflake Arctic Embed XS uses CLS pooling and the prefix
 `Represent this sentence for searching relevant passages: ` for queries.
 Pass several texts per tool call to reuse one worker for that batch.
 For multi-batch indexing, prefer the persistent R callback API.
+
+## Local time series forecasting
+
+Set `CHRONOS_MODEL_DIR` to an installed Chronos-3 checkpoint directory and
+`CHRONOS_PYTHON` to its Python executable to expose
+`forecast_chronos_local`. The tool accepts a single numeric history array,
+prediction length, optional quantile levels and context length.
+`INFERENCER_MCP_CHRONOS_THREADS` controls CPU threads (default one).

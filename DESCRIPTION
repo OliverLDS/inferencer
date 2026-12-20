@@ -28,7 +28,8 @@ Description: Provides lightweight R wrappers for querying and listing models
     The package is designed for simple inference workflows and quick
     experimentation, with minimal abstraction and a consistent interface
     across providers. It includes helper functions for model discovery, text
-    generation, embeddings, image generation, and multimodal inputs, while
+    generation, embeddings, text-to-speech, local time series forecasting, image generation,
+    and multimodal inputs, while
     leaving room for future support of provider-specific parameters and
     advanced options.
 License: MIT + file LICENSE

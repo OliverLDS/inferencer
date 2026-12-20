@@ -105,6 +105,53 @@ list_cloudflare_free_models
 query_cloudflare "Explain PCA briefly."
 ```
 
+## Edge Text-to-Speech
+
+The optional [edge-tts](https://github.com/rany2/edge-tts) command provides
+access to Microsoft's online speech synthesis service. Install it in a
+Python environment and make the executable available on PATH, or set
+`EDGE_TTS_BIN` to its location. An internet connection is required.
+
+```r
+voices <- list_edge_tts_voices()
+generate_audio_edge_tts(
+  "Welcome to Cognaptus.",
+  path = "speech.mp3",
+  voice = "en-US-EmmaMultilingualNeural",
+  rate = "-10%"
+)
+```
+
+The audio wrapper writes an MP3 and returns the file path invisibly.
+Set `overwrite = TRUE` to replace an existing file.
+
+## Local Time Series Forecasting
+
+`forecast_chronos_local()` runs an installed Amazon Chronos-3 checkpoint on
+CPU. Install Python 3.11+, `chronos-forecasting>=3.0` and its compatible
+PyTorch runtime, then download a checkpoint such as
+[amazon/chronos-3-tiny](https://huggingface.co/amazon/chronos-3-tiny).
+Intel macOS users may need a conda-forge CPU build of PyTorch because newer
+official pip wheels are unavailable for that architecture.
+
+```r
+forecast_chronos_local(
+  as.numeric(AirPassengers),
+  prediction_length = 12L,
+  model_dir = "/path/to/chronos-3-tiny/model",
+  python = "/path/to/chronos-environment/bin/python",
+  quantile_levels = c(0.1, 0.5, 0.9),
+  threads = 1L
+)
+```
+
+Set `CHRONOS_MODEL_DIR` and `CHRONOS_PYTHON` to reuse a local installation.
+Input can also be a list of independent numeric series or a matrix with
+one jointly forecast series per column. The input grid must be regular;
+missing observations can be represented by NA. The returned table contains
+future step indices, median forecasts and requested quantiles. The default
+context uses the latest 1024 observations, and the Python process runs offline.
+
 ## Local Text Embeddings
 
 `embed_transformers_local()` runs a local Transformers text encoder on CPU

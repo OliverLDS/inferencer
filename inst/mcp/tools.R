@@ -129,6 +129,21 @@ mcp_tools <- function() {
             timeout = timeout)
         })
   }
+  if (nzchar(Sys.getenv("CHRONOS_MODEL_DIR"))) {
+    add("forecast_chronos_local",
+        "Forecast a regularly spaced numeric series using the configured local Chronos-3 checkpoint.",
+        c("input", "timeout"), c("input", "prediction_length"),
+        overrides = list(
+          input = list(type = "array", minItems = 1L, items = list(type = "number"),
+                       description = "Historical observations in chronological order."),
+          prediction_length = integer("Number of future steps."),
+          context_length = utils::modifyList(integer("Maximum recent history."), list(maximum = 32768L)),
+          quantile_levels = list(type = "array", minItems = 1L, items = list(type = "number"),
+                                 description = "Unique quantile levels from 0.001 to 0.999.")
+        ), invoke = function(args) do.call(inferencer::forecast_chronos_local, c(args, list(
+          threads = as.integer(Sys.getenv("INFERENCER_MCP_CHRONOS_THREADS", "1"))
+        ))))
+  }
   registry[sort(names(registry))]
 }
 
@@ -156,7 +171,13 @@ mcp_validate_arguments <- function(args, schema) {
       number = scalar && is.numeric(value) && is.finite(value),
       integer = scalar && is.numeric(value) && is.finite(value) && value == floor(value),
       array = is.list(value) && is.null(names(value)) && length(value) > 0L &&
-        all(vapply(value, function(x) is.character(x) && length(x) == 1L && nzchar(x), logical(1))),
+        all(vapply(value, function(x) {
+          if (identical(rule$items$type, "number")) {
+            is.numeric(x) && length(x) == 1L && is.finite(x)
+          } else {
+            is.character(x) && length(x) == 1L && nzchar(x)
+          }
+        }, logical(1))),
       object = is.list(value) && (!length(value) || !is.null(names(value))),
       FALSE
     )
