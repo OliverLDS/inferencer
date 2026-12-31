@@ -1,3 +1,8 @@
+# inferencer 0.5.0
+
+- Added `detect_ai_local()` for offline Open Pangram RoBERTa and Voi 380M
+  scoring with token counts and explicit truncation flags.
+
 # inferencer 0.4.0
 
 - Added `predict_epicl_local()` for offline CPU tabular regression with

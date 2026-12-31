@@ -10,6 +10,8 @@ a list of models enforced by inferencer.
 | [Retrieval](#embeddings) | [Snowflake Arctic Embed XS](https://huggingface.co/Snowflake/snowflake-arctic-embed-xs) | Apache-2.0 | 90 MB |
 | [Retrieval](#embeddings) | [E5-small-v2](https://huggingface.co/intfloat/e5-small-v2) | MIT | 133 MB |
 | [Feature extraction](#embeddings) | [EdgeCoder-31M](https://huggingface.co/knowledgator/EdgeCoder-31M) | Apache-2.0 | 62 MB |
+| [Detection](#ai-text-detection) | [Open Pangram EditLens RoBERTa](https://huggingface.co/pangram/editlens_roberta-large) | CC BY-NC-SA 4.0 | 1.3 GB |
+| [Detection](#ai-text-detection) | [Voi 380M](https://huggingface.co/VoightKampffLabs/voi-slop-detect-380M) | Apache-2.0 | 433 MB |
 | [Regression](#tabular-regression) | [EpICL S](https://huggingface.co/PotoSacho/epicl) | OpenMDW 1.1 | 133 MB |
 | [Forecasting](#forecasting) | [Chronos-3 Tiny](https://huggingface.co/amazon/chronos-3-tiny) | Apache-2.0 | 50 MB |
 
@@ -159,6 +161,90 @@ Other checkpoints must load with Transformers `AutoTokenizer` and
 work with mean or CLS pooling. For missing-file errors, confirm that
 `model_dir` contains the config, weights and tokenizer, not their parent
 directory. The bridge will not fetch missing files.
+
+## AI text detection
+
+Use a persistent directory outside the R library and OS caches. The example
+below uses this layout:
+
+```text
+detectors/                  # AI_DETECTOR_DIR or root in detect_ai_local()
+  models/pangram/            # EditLens checkpoint and tokenizer
+  models/voi/                # Voi tokenizer and onnx/ files
+  venv/bin/python            # default interpreter on macOS and Linux
+  wasm/node_modules/          # onnxruntime-web for Voi only
+```
+
+If you already have this layout, skip installation and set
+`AI_DETECTOR_DIR` to the absolute path of `detectors/` in `~/.Renviron`,
+or pass it as `root` in R. Restart R after editing `~/.Renviron`.
+You need only the selected model and its runtime. When relocating, recreate
+the virtual environment at its destination rather than relying on old
+absolute paths in its launchers.
+Start with [Preparation](#preparation) for the download CLI.
+
+```sh
+det="$root/detectors"
+python3.11 -m venv "$det/venv"
+py="$det/venv/bin/python"
+```
+
+### Open Pangram
+
+Request access on the [EditLens model page](https://huggingface.co/pangram/editlens_roberta-large)
+and review the noncommercial license. Authenticate with a read token
+through the CLI prompt, not in R code. The example uses the tested Intel
+Mac CPU stack. On other platforms install a compatible CPU build of PyTorch.
+
+```sh
+"$py" -m pip install "numpy==1.26.4" "torch==2.2.2" "transformers==4.46.3" "emoji==2.14.1" safetensors
+"$hf" auth login
+"$hf" download pangram/editlens_roberta-large config.json model.safetensors \
+  tokenizer.json tokenizer_config.json special_tokens_map.json merges.txt vocab.json \
+  --revision f93e1ace74528cfb48f337ab2fe946fb71a728cb --local-dir "$det/models/pangram"
+```
+
+The [EditLens](https://github.com/pangramlabs/EditLens) score is the
+expected index of four ordered buckets divided by three. Preprocessing
+normalizes emoji, removes reasoning and selected introductory lines, then
+normalizes case and whitespace. This is not a commercial Pangram score.
+
+### Voi
+
+Install Node.js and npm on PATH (tested with Node 20.19.6). The WebAssembly
+runtime avoids the native ONNX compatibility issue on Intel macOS 12.
+Keep the graph and its external data file together under `onnx/`.
+
+```sh
+"$py" -m pip install "tokenizers==0.20.3"
+mkdir -p "$det/wasm"
+npm install --prefix "$det/wasm" onnxruntime-web@1.31.1
+"$hf" download VoightKampffLabs/voi-slop-detect-380M tokenizer.json \
+  onnx/model_quantized.onnx onnx/model_quantized.onnx_data \
+  --revision a109d591b8b62541f362d873765900380b2bd0ea --local-dir "$det/models/voi"
+```
+
+Voi replaces fenced code bodies before tokenization and applies a sigmoid
+to its regression logit. It estimates AI editing contribution, not provenance.
+
+### Check the installation
+
+```r
+Sys.setenv(AI_DETECTOR_DIR = path.expand("~/inferencer-models/detectors"))
+texts <- c("The garden gate is open.", strrep("word ", 600))
+# Run the line for each installed detector.
+inferencer::detect_ai_local(texts, model = "pangram")
+inferencer::detect_ai_local(texts, model = "voi")
+```
+
+The second row should have `truncated = TRUE`. Counts include special
+tokens after preprocessing. The wrapper scores up to 512 tokens per text
+and does not split long documents. It loads one model per call and runs
+one inference thread. For larger batches increase `timeout` (seconds for
+the entire call). Pass `python` explicitly for a different interpreter.
+No credential is needed for scoring. See the [34-text pilot](../README.md#local-ai-text-detection)
+for guidance on choosing a primary and secondary detector. Keep scores separate and inspect
+the original text; false positives and false negatives are possible.
 
 ## Tabular regression
 

@@ -13,7 +13,8 @@
 #'
 #' For a local or self-hosted chat server, see [query_openai_compatible()].
 #' Local Python environments and model files are required for text embeddings
-#' with [embed_transformers_local()], tabular regression with
+#' with [embed_transformers_local()], text detection with [detect_ai_local()],
+#' tabular regression with
 #' [predict_epicl_local()] and time series forecasting with
 #' [forecast_chronos_local()]. [generate_audio_edge_tts()] uses an
 #' external command and requires an internet connection.

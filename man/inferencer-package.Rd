@@ -19,7 +19,8 @@ to retrieve benchmark data directly.
 
 For a local or self-hosted chat server, see \code{\link[=query_openai_compatible]{query_openai_compatible()}}.
 Local Python environments and model files are required for text embeddings
-with \code{\link[=embed_transformers_local]{embed_transformers_local()}}, tabular regression with
+with \code{\link[=embed_transformers_local]{embed_transformers_local()}}, text detection with \code{\link[=detect_ai_local]{detect_ai_local()}},
+tabular regression with
 \code{\link[=predict_epicl_local]{predict_epicl_local()}} and time series forecasting with
 \code{\link[=forecast_chronos_local]{forecast_chronos_local()}}. \code{\link[=generate_audio_edge_tts]{generate_audio_edge_tts()}} uses an
 external command and requires an internet connection.

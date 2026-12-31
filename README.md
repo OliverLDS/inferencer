@@ -1,17 +1,18 @@
 # inferencer
 
 Use R to query hosted APIs and local model servers, embed text, generate
-images and speech, predict tabular targets or forecast time series on CPU.
-The package does not
-install Python runtimes, model weights, or external commands.
+images and speech, score text with local AI detectors, predict tabular
+targets or forecast time series on CPU. The package does not install Python
+runtimes, model weights, or external commands.
 
 **Running locally?** The [local model setup guide](docs/local-model-setup.md)
 walks through downloads, installation and R checks for Qwen, Snowflake,
-E5, EdgeCoder, EpICL and Chronos. These are examples, not a model allowlist.
+E5, EdgeCoder, Open Pangram, Voi, EpICL and Chronos.
 
 [Setup](#setup) | [Discovery](#model-discovery) | [Text](#text-generation) |
 [Embeddings](#embeddings) | [Images and multimodal input](#images-and-multimodal-input) |
-[Speech](#speech) | [Regression](#local-tabular-regression) |
+[Speech](#speech) | [Detection](#local-ai-text-detection) |
+[Regression](#local-tabular-regression) |
 [Forecasting](#local-time-series-forecasting) |
 [Shell](#shell-scripts) | [Agents](#ai-agent-integration)
 
@@ -401,6 +402,33 @@ generate_audio_edge_tts(
 
 The audio wrapper writes an MP3 and returns the file path invisibly.
 Set `overwrite = TRUE` to replace an existing file.
+
+## Local AI text detection
+
+Follow the [detector installation guide](docs/local-model-setup.md#ai-text-detection)
+to configure `AI_DETECTOR_DIR`. It points to the directory containing
+`models/`, not to an individual checkpoint. Run only the calls for the
+detectors you installed.
+
+```r
+texts <- c("First passage to review.", "Another passage to review.")
+detect_ai_local(texts)                 # Open Pangram EditLens RoBERTa
+detect_ai_local(texts, model = "voi")  # Voi 380M, quantized
+```
+
+Both run offline and return one row per text. Higher scores indicate more
+model-detected AI contribution, not the probability that AI wrote the text.
+Do not average scores or use them as proof of authorship. If `truncated` is
+true, only the first 512 tokens including special tokens were scored.
+Open Pangram is not the commercial service; its weights have a noncommercial license.
+
+**Which detector first?** For noncommercial work, start with Open Pangram
+and use Voi as a separate second signal. In a 34-text pilot on an Intel i5
+MacBook Pro, median scoring time was 0.66 seconds per text for Open Pangram
+and 6.24 seconds for Voi. Both separated the eight human controls from the
+eight base Gemma outputs by score. The runs used different thread settings
+and other CPU activity overlapped part of the Voi run. These observations
+support a workflow choice, not a general speed or accuracy ranking.
 
 ## Local tabular regression
 
