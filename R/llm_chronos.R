@@ -29,9 +29,9 @@ forecast_chronos_local <- function(
   quantile_levels = c(0.1, 0.5, 0.9),
   context_length = 1024L, threads = 1L, timeout = 120
 ) {
-  .chronos_positive_integer(prediction_length, "prediction_length")
-  .chronos_positive_integer(context_length, "context_length", 32768L)
-  .chronos_positive_integer(threads, "threads")
+  .local_positive_integer(prediction_length, "prediction_length")
+  .local_positive_integer(context_length, "context_length", 32768L)
+  .local_positive_integer(threads, "threads")
   .validate_non_empty_string(model_dir, "model_dir")
   .validate_non_empty_string(python, "python")
   if (!dir.exists(model_dir)) stop("Local model directory does not exist: ", model_dir, call. = FALSE)
@@ -93,26 +93,34 @@ forecast_chronos_local <- function(
   output
 }
 
-.chronos_positive_integer <- function(value, name, maximum = .Machine$integer.max) {
+.chronos_request <- function(payload, python, timeout) {
+  .local_python_request(payload, python, timeout, "forecast_chronos.py", "Chronos forecast")
+}
+
+.local_positive_integer <- function(value, name, maximum = .Machine$integer.max) {
   if (!is.numeric(value) || length(value) != 1L || !is.finite(value) ||
       value < 1 || value > maximum || value != floor(value)) {
     stop(name, " must be a positive integer up to ", maximum, ".", call. = FALSE)
   }
 }
 
-.chronos_request <- function(payload, python, timeout) {
-  script <- system.file("python", "forecast_chronos.py", package = "inferencer", mustWork = TRUE)
+.local_python_json <- function(payload) {
+  enc2utf8(jsonlite::toJSON(payload, auto_unbox = TRUE, na = "null", null = "null", digits = NA))
+}
+
+.local_python_request <- function(payload, python, timeout, file, operation) {
+  script <- system.file("python", file, package = "inferencer", mustWork = TRUE)
   error_file <- tempfile()
   on.exit(unlink(error_file), add = TRUE)
   output <- suppressWarnings(system2(
     path.expand(python), shQuote(script),
-    input = enc2utf8(jsonlite::toJSON(payload, auto_unbox = TRUE, na = "null", digits = NA)),
+    input = .local_python_json(payload),
     stdout = TRUE, stderr = error_file, timeout = ceiling(timeout)
   ))
   status <- attr(output, "status")
   if (!is.null(status) && status != 0L) {
     detail <- if (status == 124L) "Python process timed out." else .local_encoder_stderr(error_file)
-    stop("Local Chronos forecast failed (exit ", status, "): ", detail, call. = FALSE)
+    stop("Local ", operation, " failed (exit ", status, "): ", detail, call. = FALSE)
   }
   jsonlite::fromJSON(paste(output, collapse = "\n"))
 }

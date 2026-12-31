@@ -18,8 +18,10 @@ different provider and may incur charges. Use \code{\link[=list_openrouter_bench
 to retrieve benchmark data directly.
 
 For a local or self-hosted chat server, see \code{\link[=query_openai_compatible]{query_openai_compatible()}}.
-\code{\link[=embed_transformers_local]{embed_transformers_local()}} and \code{\link[=forecast_chronos_local]{forecast_chronos_local()}} use local
-Python environments and model files. \code{\link[=generate_audio_edge_tts]{generate_audio_edge_tts()}} uses an
+Local Python environments and model files are required for text embeddings
+with \code{\link[=embed_transformers_local]{embed_transformers_local()}}, tabular regression with
+\code{\link[=predict_epicl_local]{predict_epicl_local()}} and time series forecasting with
+\code{\link[=forecast_chronos_local]{forecast_chronos_local()}}. \code{\link[=generate_audio_edge_tts]{generate_audio_edge_tts()}} uses an
 external command and requires an internet connection.
 
 The optional shell commands and MCP server are installed under

@@ -12,8 +12,10 @@
 #' to retrieve benchmark data directly.
 #'
 #' For a local or self-hosted chat server, see [query_openai_compatible()].
-#' [embed_transformers_local()] and [forecast_chronos_local()] use local
-#' Python environments and model files. [generate_audio_edge_tts()] uses an
+#' Local Python environments and model files are required for text embeddings
+#' with [embed_transformers_local()], tabular regression with
+#' [predict_epicl_local()] and time series forecasting with
+#' [forecast_chronos_local()]. [generate_audio_edge_tts()] uses an
 #' external command and requires an internet connection.
 #'
 #' The optional shell commands and MCP server are installed under

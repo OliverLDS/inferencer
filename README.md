@@ -1,21 +1,23 @@
 # inferencer
 
 Use R to query hosted APIs and local model servers, embed text, generate
-images and speech, or forecast time series on CPU. The package does not
+images and speech, predict tabular targets or forecast time series on CPU.
+The package does not
 install Python runtimes, model weights, or external commands.
 
 **Running locally?** The [local model setup guide](docs/local-model-setup.md)
 walks through downloads, installation and R checks for Qwen, Snowflake,
-E5, EdgeCoder and Chronos. These are examples, not a model allowlist.
+E5, EdgeCoder, EpICL and Chronos. These are examples, not a model allowlist.
 
 [Setup](#setup) | [Discovery](#model-discovery) | [Text](#text-generation) |
 [Embeddings](#embeddings) | [Images and multimodal input](#images-and-multimodal-input) |
-[Speech](#speech) | [Forecasting](#local-time-series-forecasting) |
+[Speech](#speech) | [Regression](#local-tabular-regression) |
+[Forecasting](#local-time-series-forecasting) |
 [Shell](#shell-scripts) | [Agents](#ai-agent-integration)
 
 ## Setup
 
-Install from CRAN, or run `R CMD INSTALL .` from the `v0.3.0` checkout
+Install from CRAN, or run `R CMD INSTALL .` from the current checkout
 if CRAN does not yet include the features described in [NEWS](NEWS.md).
 Restart R after installation and check the loaded version.
 
@@ -399,6 +401,22 @@ generate_audio_edge_tts(
 
 The audio wrapper writes an MP3 and returns the file path invisibly.
 Set `overwrite = TRUE` to replace an existing file.
+
+## Local tabular regression
+
+After [setting up EpICL](docs/local-model-setup.md#tabular-regression),
+use labeled rows to predict a numeric target for new rows. No fine-tuning
+or server is required. Supply numeric features in the same order on both sides.
+
+```r
+x <- mtcars[, c("wt", "hp", "disp")]
+predict_epicl_local(x[1:28, ], mtcars$mpg[1:28], x[29:32, ], threads = 1L)
+```
+
+Each row contains the predictive mean, a central prediction interval
+(90% by default), and standard deviations for uncertainty about the
+conditional mean and for observation noise. This is regression, not
+classification or automatic time series forecasting.
 
 ## Local Time Series Forecasting
 

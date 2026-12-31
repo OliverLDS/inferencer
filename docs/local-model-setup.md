@@ -10,6 +10,7 @@ a list of models enforced by inferencer.
 | [Retrieval](#embeddings) | [Snowflake Arctic Embed XS](https://huggingface.co/Snowflake/snowflake-arctic-embed-xs) | Apache-2.0 | 90 MB |
 | [Retrieval](#embeddings) | [E5-small-v2](https://huggingface.co/intfloat/e5-small-v2) | MIT | 133 MB |
 | [Feature extraction](#embeddings) | [EdgeCoder-31M](https://huggingface.co/knowledgator/EdgeCoder-31M) | Apache-2.0 | 62 MB |
+| [Regression](#tabular-regression) | [EpICL S](https://huggingface.co/PotoSacho/epicl) | OpenMDW 1.1 | 133 MB |
 | [Forecasting](#forecasting) | [Chronos-3 Tiny](https://huggingface.co/amazon/chronos-3-tiny) | Apache-2.0 | 50 MB |
 
 These sizes exclude tokenizers, libraries, caches and working memory.
@@ -36,7 +37,7 @@ hf="$root/downloader/bin/hf"
 If you reopen the shell, set `root` and `hf` again. Keep models outside the
 R package directory so upgrades do not replace them. Downloads require a
 network connection; the Python bridges load local files only. The revisions
-below identify the tested encoder and forecasting weights. For a reproducible
+below identify the tested encoder, regression and forecasting weights. For a reproducible
 deployment, also record the runtime versions and the GGUF file checksum.
 
 ## Chat
@@ -158,6 +159,45 @@ Other checkpoints must load with Transformers `AutoTokenizer` and
 work with mean or CLS pooling. For missing-file errors, confirm that
 `model_dir` contains the config, weights and tokenizer, not their parent
 directory. The bridge will not fetch missing files.
+
+## Tabular regression
+
+Install [EpICL](https://github.com/ElSacho/EpICL) with Python 3.11 and
+PyTorch 2.6 or later. Use the download shell from Preparation. These
+commands select the standard small regressor, not the latent or copula
+variants. The weight directory must contain both the Kumo backbone and
+the nested EpICL files.
+
+```sh
+tab="$root/tabular/epicl-small"
+python3.11 -m venv "$tab/env"
+"$tab/env/bin/python" -m pip install "git+https://github.com/ElSacho/EpICL.git@116c9c56b8a6967d7d736c54a539cd3f5286653a"
+"$hf" download PotoSacho/epicl kumo-small.safetensors epicl-small/config.json \
+  epicl-small/model.safetensors LICENSE --local-dir "$tab/model" \
+  --revision f85bdc348901f63f3adcfc6d5353ba4ec4dc334c
+```
+
+On Intel macOS with the conda-forge CPU environment described below,
+replace the venv creation command with
+`"$root/forecasting/env/bin/python" -m venv --system-site-packages "$tab/env"`.
+This shares PyTorch; keep the parent environment installed.
+
+```r
+tab <- path.expand("~/inferencer-models/tabular/epicl-small")
+Sys.setenv(EPICL_MODEL_DIR = file.path(tab, "model"),
+           EPICL_PYTHON = file.path(tab, "env/bin/python"))
+x <- mtcars[, c("wt", "hp", "disp")]
+out <- inferencer::predict_epicl_local(
+  x[1:28, ], mtcars$mpg[1:28], x[29:32, ], n_estimators = 2L
+)
+stopifnot(nrow(out) == 4L, all(out$lower <= out$upper))
+```
+
+Each call loads the model and conditions on the training rows. Pass new
+rows together. Start with a small context: the exact kernel has quadratic
+memory cost in training rows. Fewer estimators reduce CPU work but change
+the ensemble. See the [paper](https://arxiv.org/abs/2612.04473) for the
+uncertainty decomposition.
 
 ## Forecasting
 

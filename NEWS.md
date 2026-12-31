@@ -1,3 +1,8 @@
+# inferencer 0.4.0
+
+- Added `predict_epicl_local()` for offline CPU tabular regression with
+  predictive intervals and separate epistemic and aleatoric standard deviations.
+
 # inferencer 0.3.0
 
 - Added local CPU text embeddings via `embed_transformers_local()` and

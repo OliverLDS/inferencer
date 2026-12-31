@@ -1,7 +1,7 @@
 Package: inferencer
 Type: Package
 Title: Simple Unified Wrappers for Foundation Model Inference APIs
-Version: 0.3.0
+Version: 0.4.0
 Authors@R: 
     person(
       given = "Oliver",
@@ -27,7 +27,8 @@ Description: Provides lightweight R wrappers for querying and listing models
     'Cloudflare Workers AI' <https://developers.cloudflare.com/workers-ai/>.
     Supports model discovery, benchmark retrieval, text and image generation,
     multimodal input, embeddings, and text-to-speech. Optional local runtimes
-    support self-hosted chat, text embeddings, and time series forecasting.
+    support self-hosted chat, text embeddings, tabular regression, and time
+    series forecasting.
 License: MIT + file LICENSE
 URL: https://github.com/OliverLDS/inferencer
 BugReports: https://github.com/OliverLDS/inferencer/issues

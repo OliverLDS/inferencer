@@ -62,6 +62,11 @@ before choosing a model.
   executable with torch and transformers installed. with_transformers_local
   reuses a CPU worker across batches. Use the model's documented mean or CLS
   pooling and query prefixes. The callback API is for R workflows.
+- predict_epicl_local runs CPU tabular regression through the optional Python
+  package epicl. Call it from R, not through MCP.
+  Pass numeric training features, a finite target vector and matching newdata.
+  Configure EPICL_MODEL_DIR and EPICL_PYTHON. The default is the small model
+  with one thread. Outputs include intervals and two uncertainty components.
 - forecast_chronos_local accepts numeric history, a forecast horizon,
   quantile levels and a local Chronos-3 checkpoint. It returns future steps,
   medians and quantile forecasts as a data.table. Set CHRONOS_MODEL_DIR and
