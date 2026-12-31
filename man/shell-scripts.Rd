@@ -8,8 +8,7 @@ inferencer also ships a small optional shell layer under \code{inst/shell}.
 These scripts are executable command-line helpers that mirror common R
 wrapper workflows:
 \code{query_gemini}, \code{query_groq}, \code{query_openrouter}, \code{query_ollama},
-\code{query_cloudflare},
-\code{query_fallback}, \code{query_local_llm} (a Node.js helper for a local model
+\code{query_cloudflare}, \code{query_fallback}, \code{query_local_llm} (a Node.js helper for a local model
 server), provider-specific \verb{list_*_models} scripts, and
 \code{render_markdown_terminal}.
 }
@@ -26,6 +25,9 @@ uses its built-in \code{fetch}. Query scripts print the model response text by
 default and return the full parsed JSON payload when called with \code{--json}.
 Pipe query output to \code{render_markdown_terminal} when terminal markdown
 rendering is desired.
-\code{query_fallback} tries \code{query_gemini}, then \code{query_openrouter}, then
+
+Provider queries take a prompt followed by an optional model. In contrast,
+\code{query_fallback} accepts only a prompt and the optional \code{--json} flag.
+It tries \code{query_gemini}, then \code{query_openrouter}, then
 \code{query_groq} using each script's default model.
 }

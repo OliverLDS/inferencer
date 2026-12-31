@@ -4,11 +4,14 @@
 > live model discovery for the authoritative signatures and model IDs.
 
 Repository: https://github.com/OliverLDS/inferencer
-Package: https://cran.r-project.org/package=inferencer
+Released package: https://cran.r-project.org/package=inferencer
+This guide tracks main. Check installed exports and the server's tools/list
+before using features listed in NEWS.md, especially with older releases.
 
 ## Agent entry points
 
 - [README](https://github.com/OliverLDS/inferencer/blob/main/README.md): setup and working examples.
+- [Local model setup](https://github.com/OliverLDS/inferencer/blob/main/docs/local-model-setup.md): example downloads, isolated runtimes, pooling, prefixes and offline checks. Paths and models are illustrative, not defaults.
 - [R documentation](https://github.com/OliverLDS/inferencer/tree/main/man): function arguments, return types, and defaults.
 - [MCP setup](https://github.com/OliverLDS/inferencer/tree/main/inst/mcp): optional stdio MCP server, with discoverable JSON Schema tool definitions.
 - [Shell commands](https://github.com/OliverLDS/inferencer/tree/main/inst/shell): standalone executable CLI companions.
@@ -67,10 +70,12 @@ before choosing a model.
 
 ## Cost and reliability
 
-- OpenRouter defaults to openrouter/free. Free model access and rate limits
-  vary. openrouter/auto can choose paid models; inspect the returned model.
+- OpenRouter chat defaults to openrouter/free. Embedding and image defaults
+  are separate and may incur charges. With openrouter/auto, use
+  auto_router_cost_tier and session_id for routing preferences, not a hard
+  budget. Inspect the returned model with json_list = TRUE.
 - Cloudflare free-plan candidates are listed by list_cloudflare_free_models.
-  The shared daily free allowance is 10,000 Neurons as of December 2026.
+  These models share a daily allowance.
   Candidate models retain their advertised prices. Account eligibility,
   remaining quota and paid-plan billing must be checked separately.
 - list_china_free_models describes the package's curated free route.
@@ -89,7 +94,8 @@ before choosing a model.
     utils::help("query_openrouter", package = "inferencer")
 
 Shell: query_cloudflare "Explain PCA" or list_cloudflare_models --json.
-Most shell query commands take prompt first and optional model second.
+Provider shell queries take prompt first and optional model second.
+query_fallback accepts [--json] and a prompt, not a model override.
 
 MCP: start Rscript with the installed mcp/serve.R file. Use tools/list to
 discover exact exposed parameters. No API credential or arbitrary executable

@@ -43,12 +43,16 @@ listener or model download is started.
 
 ## Tools
 
-`tools/list` returns the current allowlist with JSON Schema argument
+`tools/list` returns the installed server's allowlist with JSON Schema argument
 definitions. Tool names match the R functions. The catalog includes hosted
 model discovery, text generation, benchmark retrieval, text embeddings,
 Cloudflare JSON inference, and provider fallback. Text results are returned
 as MCP text content; tables, matrices and parsed provider responses are
 serialized as JSON text. Execution errors return `isError: true`.
+
+Not every R export is an MCP tool. For example, use the Edge TTS wrappers
+from R rather than supplying output paths through MCP. Local embedding
+and forecasting tools appear only when their model directories are configured.
 
 The caller can select a model and supported inference parameters. API tokens,
 account IDs, arbitrary endpoint URLs, filesystem paths, and executable
@@ -58,6 +62,10 @@ content to the selected provider. Configure a trusted local client and
 appropriate provider keys, account quotas and spending limits.
 
 ## Local model configuration
+
+Use the [local model setup guide](https://github.com/OliverLDS/inferencer/blob/main/docs/local-model-setup.md)
+to test the runtime from R first. Configure the server with absolute paths
+to the same interpreter and checkpoint.
 
 For OpenAI-compatible endpoints the server uses these optional environment
 variables:

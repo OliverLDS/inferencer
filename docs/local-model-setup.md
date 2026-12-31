@@ -1,0 +1,230 @@
+# Local model setup
+
+Choose one task. You do not need to install every runtime. These examples
+come from CPU deployments on an Intel Mac. They illustrate interfaces, not
+a list of models enforced by inferencer.
+
+| Task | Reference checkpoint and model card | License | Approximate weights |
+|---|---|---|---|
+| [Chat](#chat) | [Qwen3-0.6B](https://huggingface.co/Qwen/Qwen3-0.6B-GGUF) | Apache-2.0 | 0.4 GB (Q4_0) |
+| [Retrieval](#embeddings) | [Snowflake Arctic Embed XS](https://huggingface.co/Snowflake/snowflake-arctic-embed-xs) | Apache-2.0 | 90 MB |
+| [Retrieval](#embeddings) | [E5-small-v2](https://huggingface.co/intfloat/e5-small-v2) | MIT | 133 MB |
+| [Feature extraction](#embeddings) | [EdgeCoder-31M](https://huggingface.co/knowledgator/EdgeCoder-31M) | Apache-2.0 | 62 MB |
+| [Forecasting](#forecasting) | [Chronos-3 Tiny](https://huggingface.co/amazon/chronos-3-tiny) | Apache-2.0 | 50 MB |
+
+These sizes exclude tokenizers, libraries, caches and working memory.
+Allow several GB of disk space for Python environments. RAM use also
+depends on context length, batch size and simultaneous workers. Start
+with one process and short inputs. Review each model's terms before use.
+
+## Preparation
+
+Install [inferencer](../README.md#setup) and run `library(inferencer)` in R.
+Commands below use macOS/Linux shell syntax and Python 3.11 with `venv`.
+Run this once in the shell used for downloads. The separate download
+environment keeps the [Hugging Face CLI](https://huggingface.co/docs/huggingface_hub/guides/cli)
+independent of the model runtimes.
+
+```sh
+root="$HOME/inferencer-models"
+mkdir -p "$root"
+python3.11 -m venv "$root/downloader"
+"$root/downloader/bin/python" -m pip install huggingface_hub
+hf="$root/downloader/bin/hf"
+```
+
+If you reopen the shell, set `root` and `hf` again. Keep models outside the
+R package directory so upgrades do not replace them. Downloads require a
+network connection; the Python bridges load local files only. The revisions
+below identify the tested encoder and forecasting weights. For a reproducible
+deployment, also record the runtime versions and the GGUF file checksum.
+
+## Chat
+
+Install [llama.cpp](https://github.com/ggml-org/llama.cpp/releases) for your
+CPU and operating system. Extract the archive with its libraries intact and
+put its directory on `PATH`. On systems with Homebrew, an alternative is
+`brew install llama.cpp`. Check that `llama-server --help` works.
+
+The small Q4_0 example uses a [community quantization from Unsloth](https://huggingface.co/unsloth/Qwen3-0.6B-GGUF/tree/main).
+For an upstream alternative, choose a GGUF from Qwen's model card above
+and change the file name and repository accordingly.
+
+```sh
+"$hf" download unsloth/Qwen3-0.6B-GGUF Qwen3-0.6B-Q4_0.gguf --local-dir "$root/chat"
+llama-server -m "$root/chat/Qwen3-0.6B-Q4_0.gguf" \
+  --alias Qwen3-0.6B -t 2 -c 2048 --host 127.0.0.1 --port 8080
+```
+
+Leave the server running. In R:
+
+```r
+library(inferencer)
+list_openai_compatible_models()
+query_openai_compatible(
+  "Define meticulous in one sentence.",
+  model = "Qwen3-0.6B", temperature = 0, max_tokens = 256
+)
+```
+
+The name is the server alias, not a hosted OpenAI model. Other servers
+can implement the same chat interface. If the connection fails, check the
+server log and port. For a different port, pass the full `url` ending in
+`/v1/models` or `/v1/chat/completions` to the corresponding wrapper.
+The 2048-token context includes the prompt and generated tokens. Stop the
+server with Ctrl-C when finished.
+
+## Embeddings
+
+Use one environment for these three encoders. This example uses the
+reference Transformers version. On Intel macOS, replace the pip install
+line with the alternative below **before** installing dependencies.
+
+```sh
+enc="$root/embeddings"
+python3.11 -m venv "$enc/env"
+py="$enc/env/bin/python"
+"$py" -m pip install torch "transformers==4.51.3" sentencepiece safetensors
+```
+
+Intel Mac alternative (the tested older CPU stack):
+
+```sh
+"$py" -m pip install "numpy<2" "torch==2.2.2" "transformers==4.51.3" sentencepiece safetensors
+```
+
+Download only the encoder you want. The helper includes tokenizer files
+and safetensors weights, not alternate ONNX or PyTorch binary exports.
+
+```sh
+download_encoder() {
+  "$hf" download "$1" --revision "$2" --local-dir "$enc/$3" \
+    --include '*.json' 'model.safetensors' 'vocab.txt' 'spm.model'
+}
+download_encoder Snowflake/snowflake-arctic-embed-xs d8c86521100d3556476a063fc2342036d45c106f snowflake
+download_encoder intfloat/e5-small-v2 ffb93f3bd4047442299a41ebb6fa998a38507c52 e5
+download_encoder knowledgator/EdgeCoder-31M 7ca6725c36d460acb68df262e6b3aecb5dea4abe edgecoder
+```
+
+Start with Snowflake for English retrieval. The query prefix includes a
+trailing space. The two passages have no prefix.
+
+```r
+library(inferencer)
+enc <- path.expand("~/inferencer-models/embeddings")
+py <- file.path(enc, "env/bin/python")
+question <- "How can I reduce portfolio risk?"
+docs <- c("Diversification reduces portfolio risk.", "Bread is made with flour.")
+prefix <- "Represent this sentence for searching relevant passages: "
+x <- embed_transformers_local(
+  c(paste0(prefix, question), docs),
+  model_dir = file.path(enc, "snowflake"), python = py,
+  pooling = "cls", max_length = 512L
+)
+stopifnot(identical(dim(x), c(3L, 384L)), all(is.finite(x)))
+scores <- drop(x[-1, , drop = FALSE] %*% x[1, ])
+docs[order(scores, decreasing = TRUE)]
+```
+
+The rows are normalized, so their dot products give cosine similarity.
+For another encoder, change **both** the input preparation and checkpoint:
+
+```r
+# E5: prefix both sides for asymmetric retrieval.
+e5 <- embed_transformers_local(
+  c(paste0("query: ", question), paste0("passage: ", docs)),
+  model_dir = file.path(enc, "e5"), python = py, pooling = "mean"
+)
+
+# EdgeCoder: a mean-pooled feature extraction baseline.
+edge <- embed_transformers_local(
+  c(question, docs), model_dir = file.path(enc, "edgecoder"),
+  python = py, pooling = "mean"
+)
+```
+
+Never compare a query from one encoder with another encoder's index,
+even when both produce 384 columns. Record checkpoint revision, pooling,
+prefixes and truncation settings with the index. Re-embed both sides
+when switching models and evaluate retrieval on representative queries.
+
+For repeated batches, install `processx` in R and use
+[`with_transformers_local()`](../README.md#local-text-encoders) with
+`threads = 1L` or `2L`. The callback reuses one loaded encoder. The
+one-shot function does not accept a thread count.
+
+Other checkpoints must load with Transformers `AutoTokenizer` and
+`AutoModel`, provide safetensors weights and token hidden states, and
+work with mean or CLS pooling. For missing-file errors, confirm that
+`model_dir` contains the config, weights and tokenizer, not their parent
+directory. The bridge will not fetch missing files.
+
+## Forecasting
+
+Keep Chronos separate from the older encoder stack. Choose **one** of
+the following environments. For platforms with compatible PyTorch wheels:
+
+```sh
+fc="$root/forecasting"
+python3.11 -m venv "$fc/env"
+"$fc/env/bin/python" -m pip install "chronos-forecasting==3.0.0" "transformers==5.27.1"
+```
+
+On Intel macOS, if pip cannot resolve PyTorch 2.7 or newer, use the
+[Micromamba installation instructions](https://mamba.readthedocs.io/en/latest/installation/micromamba-installation.html)
+for macOS x86_64. The reference Intel Mac used this conda-forge CPU build:
+
+```sh
+fc="$root/forecasting"
+micromamba create -y -p "$fc/env" -c conda-forge python=3.11 pip \
+  'pytorch=2.7.1=*cpu_generic*' 'numpy>=2,<3'
+"$fc/env/bin/python" -m pip install "chronos-forecasting==3.0.0" "transformers==5.27.1"
+```
+
+For either environment, check the [Chronos runtime](https://github.com/amazon-science/chronos-forecasting)
+and download the checkpoint:
+
+```sh
+"$fc/env/bin/python" -c 'from chronos import Chronos3Pipeline'
+"$hf" download amazon/chronos-3-tiny config.json model.safetensors \
+  --revision 54f1ce6f9b179e4d276c025ba91ccb17c93df235 --local-dir "$fc/model"
+```
+
+```r
+library(inferencer)
+fc <- path.expand("~/inferencer-models/forecasting")
+Sys.setenv(
+  CHRONOS_MODEL_DIR = file.path(fc, "model"),
+  CHRONOS_PYTHON = file.path(fc, "env/bin/python")
+)
+forecast <- forecast_chronos_local(
+  as.numeric(AirPassengers), prediction_length = 12L, threads = 1L
+)
+stopifnot(nrow(forecast) == 12L, all(is.finite(forecast$median)))
+head(forecast)
+```
+
+Use a compatible Chronos-3 checkpoint, not an arbitrary forecasting
+model. Each call starts Python and loads the model. For several independent
+series, pass a list of numeric vectors in one call. Matrix columns are
+forecast jointly instead. If loading is slow, increase `timeout` in seconds.
+If imports fail, check the selected Python executable rather than changing
+your system Python.
+
+## Edge speech synthesis is online
+
+[edge-tts](https://github.com/rany2/edge-tts) installs a client, not local
+voice weights. It sends text to Microsoft's online service. Do not use it
+for inputs that must stay offline.
+
+```sh
+python3.11 -m venv "$root/speech"
+"$root/speech/bin/python" -m pip install edge-tts
+```
+
+```r
+Sys.setenv(EDGE_TTS_BIN = path.expand("~/inferencer-models/speech/bin/edge-tts"))
+head(inferencer::list_edge_tts_voices())
+```
+
+See the [MP3 example](../README.md#edge-text-to-speech) for synthesis.

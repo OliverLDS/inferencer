@@ -1,3 +1,8 @@
+# Historical submission: inferencer 0.2.0
+
+These results apply to the 0.2.0 submission, not the development tree.
+Replace them with fresh checks and submission notes before resubmitting.
+
 ## R CMD check results
 
 0 errors | 0 warnings | 0 notes

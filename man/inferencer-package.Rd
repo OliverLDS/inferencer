@@ -4,22 +4,27 @@
 \name{inferencer-package}
 \alias{inferencer}
 \alias{inferencer-package}
-\title{inferencer: Simple Wrappers for Foundation Model Inference APIs}
+\title{inferencer: Simple Unified Wrappers for Foundation Model Inference APIs}
 \description{
-The package provides lightweight helpers for listing models and sending
-inference requests to hosted and local model APIs, currently including
-OpenAI, Gemini, Groq, OpenRouter, Cerebras, Ollama Cloud, Qwen, Zhipu,
-DeepSeek, Moonshot, MiniMax, and Cloudflare Workers AI. In addition to prompt-based text generation,
-it includes
-wrappers for embeddings, text-to-speech, local time series forecasting, image generation,
-and multimodal non-text inputs
-where supported by the provider APIs. It also provides direct OpenRouter
-benchmark retrieval, mainland-China-provider fallback helpers, and generic
-OpenAI-compatible local or self-hosted server wrappers. Groq streaming
-requests are buffered and assembled before return, rather than emitted
-incrementally to the terminal. The package also ships small executable shell
-companions under \code{inst/shell} for
-terminal-based API calls that mirror common R wrapper workflows.
+Discover models, send text and multimodal requests, and generate embeddings,
+images and speech. Hosted providers include OpenAI, Google Gemini, Groq,
+OpenRouter, Cerebras, Ollama Cloud, Qwen, Zhipu, DeepSeek, Moonshot,
+MiniMax and Cloudflare Workers AI.
+}
+\details{
+Use \code{\link[=query_fallback]{query_fallback()}} for ordered text requests or \code{\link[=query_china_fallback]{query_china_fallback()}}
+for an alternative provider order. Each attempt can send the prompt to a
+different provider and may incur charges. Use \code{\link[=list_openrouter_benchmarks]{list_openrouter_benchmarks()}}
+to retrieve benchmark data directly.
+
+For a local or self-hosted chat server, see \code{\link[=query_openai_compatible]{query_openai_compatible()}}.
+\code{\link[=embed_transformers_local]{embed_transformers_local()}} and \code{\link[=forecast_chronos_local]{forecast_chronos_local()}} use local
+Python environments and model files. \code{\link[=generate_audio_edge_tts]{generate_audio_edge_tts()}} uses an
+external command and requires an internet connection.
+
+The optional shell commands and MCP server are installed under
+\code{shell} and \code{mcp} in the package directory. See \link{shell-scripts} for the
+command-line interface.
 }
 \seealso{
 Useful links:
@@ -31,11 +36,6 @@ Useful links:
 }
 \author{
 \strong{Maintainer}: Oliver Zhou \email{oliver.yxzhou@gmail.com}
-
-Authors:
-\itemize{
-  \item Oliver Zhou \email{oliver.yxzhou@gmail.com}
-}
 
 }
 \keyword{internal}

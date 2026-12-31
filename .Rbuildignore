@@ -15,3 +15,4 @@
 ^scratch/
 ^tools$
 ^llms\.txt$
+^docs/local-model-setup\.md$

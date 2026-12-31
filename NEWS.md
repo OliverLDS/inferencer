@@ -1,5 +1,11 @@
-# inferencer (development version)
+# inferencer 0.3.0
 
+- Added local CPU text embeddings via `embed_transformers_local()` and
+  worker reuse across batches via `with_transformers_local()`.
+- Added the optional Node.js `query_local_llm` command for local chat servers.
+- Added OpenRouter Auto Router cost tiers and session IDs. The default
+  remains `openrouter/free`.
+- Improved error reporting for string-valued API errors and non-object JSON.
 - Added optional Edge text-to-speech voice discovery and MP3 generation via
   the externally installed edge-tts command.
 - Added local Chronos-3 probabilistic time series forecasting, with optional
@@ -8,6 +14,8 @@
   MCP server exposing selected inference and model discovery functions.
 - Added Cloudflare Workers AI catalog discovery, free-plan candidate filtering,
   chat, text embeddings, generic JSON inference, and shell companions.
+- Reorganized the README by task and added a local model setup guide with
+  example checkpoints, runtime installation instructions and R checks.
 
 # inferencer 0.2.2
 

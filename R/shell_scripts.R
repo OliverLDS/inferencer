@@ -4,8 +4,7 @@
 #' These scripts are executable command-line helpers that mirror common R
 #' wrapper workflows:
 #' `query_gemini`, `query_groq`, `query_openrouter`, `query_ollama`,
-#' `query_cloudflare`,
-#' `query_fallback`, `query_local_llm` (a Node.js helper for a local model
+#' `query_cloudflare`, `query_fallback`, `query_local_llm` (a Node.js helper for a local model
 #' server), provider-specific `list_*_models` scripts, and
 #' `render_markdown_terminal`.
 #'
@@ -21,7 +20,10 @@
 #' default and return the full parsed JSON payload when called with `--json`.
 #' Pipe query output to `render_markdown_terminal` when terminal markdown
 #' rendering is desired.
-#' `query_fallback` tries `query_gemini`, then `query_openrouter`, then
+#'
+#' Provider queries take a prompt followed by an optional model. In contrast,
+#' `query_fallback` accepts only a prompt and the optional `--json` flag.
+#' It tries `query_gemini`, then `query_openrouter`, then
 #' `query_groq` using each script's default model.
 #'
 #' @name shell-scripts
